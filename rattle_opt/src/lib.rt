@@ -1,0 +1,62 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use take };
+ghost { from Rattle.vertex_base.specs use marker_lines, sorted_prefix };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn vertex_rattle_merge_ordered_base(
+    first: &[u32],
+    second: &[u32],
+    out: &mut [u32],
+) -> usize
+    requires {
+        (length first.now + length second.now ≤ length out.old)
+        × sorted_prefix first.now (length first.now)
+        × sorted_prefix second.now (length second.now)
+    }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≡ length first.now + length second.now)
+        × sorted_prefix out.new result
+    }
+{
+    vertex_base::merge_ordered_base(first, second, out)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn vertex_rattle_find_markers_base(
+    tags: &[u32],
+    scratch_l: &mut [u32],
+    scratch_r: &mut [u32],
+    out: &mut [u32],
+) -> usize
+    requires {
+        (length tags.now < 1000000)
+        × (length tags.now ≤ length scratch_l.old)
+        × (length tags.now ≤ length scratch_r.old)
+        × (length tags.now ≤ length out.old)
+    }
+    ensures {
+        (length scratch_l.new ≡ length scratch_l.old)
+        × (length scratch_r.new ≡ length scratch_r.old)
+        × (length out.new ≡ length out.old)
+        × (result ≤ length tags.now)
+        × sorted_prefix out.new result
+    }
+{
+    vertex_base::find_markers_base(tags, scratch_l, scratch_r, out)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn vertex_rattle_find_markers_opt(tags: &[u32], out: &mut [u32]) -> usize
+    requires { (length tags.now < 1000000) × (length tags.now ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ length tags.now)
+        × (take result out.new ≡ marker_lines 1 tags.now)
+        × sorted_prefix out.new result
+    }
+{
+    vertex_opt::find_markers_opt(tags, out)
+}

@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, inl, inr, length, ltb, true, ℕ, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_front, at_back, at_set_same, at_set_other, at_take, drop_next, take_next
+from native.List use elements, get_elem?, lengths, take, drop, set
+from std.List use append-nil, append_assoc
+from Rattle.vertex_base.specs use tag_lines, sorted_prefix
+
+pub tag_lines_disjoint_len : (line : ℕ) (xs : List ℕ) → length (tag_lines 1 line xs) + length (tag_lines 2 line xs) ≤ length xs
+tag_lines_disjoint_len _ [] = omega
+tag_lines_disjoint_len line (x ∷ xs) = grind (tag_lines_disjoint_len (suc line) xs)
+
+pub take_set_at_k : (k : ℕ) (xs : List ℕ) (v : ℕ) → k < length xs → take (suc k) (set xs k v) ≡ take k xs ++ [ v ]
+take_set_at_k zero [] _ h = absurd (grind h)
+take_set_at_k zero (x ∷ xs) v _ = grind
+take_set_at_k (suc k) [] _ h = absurd (grind h)
+take_set_at_k (suc k) (x ∷ xs) v h = grind (take_set_at_k k xs v)
+
+pub ruleset default_tactic = (auto, with_elements, elements, lengths, at_front, at_back, at_set_same, at_set_other, at_take, drop_next, take_next, append-nil, append_assoc, tag_lines_disjoint_len, take_set_at_k)

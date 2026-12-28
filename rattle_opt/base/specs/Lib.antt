@@ -1,0 +1,21 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌||◌
+from native.List use get_elem?, take
+
+abbrev pub is_marker : ℕ → Bool
+is_marker t = eqb t 1 || eqb t 2
+
+abbrev pub marker_lines : ℕ → List ℕ → List ℕ
+marker_lines _ [] = []
+marker_lines line (t ∷ ts) = cond (is_marker t) [ line ] [] ++ marker_lines (suc line) ts
+
+abbrev pub tag_lines : ℕ → ℕ → List ℕ → List ℕ
+tag_lines _ _ [] = []
+tag_lines target line (t ∷ ts) = cond (eqb t target) [ line ] [] ++ tag_lines target (suc line) ts
+
+abbrev pub sorted_prefix : List ℕ → ℕ → Type 0
+sorted_prefix xs n =
+    (i : ℕ) → (j : ℕ) → i < j → j < n →
+        (a : ℕ) → (b : ℕ) →
+        get_elem? xs i ≡ Some a → get_elem? xs j ≡ Some b → a ≤ b

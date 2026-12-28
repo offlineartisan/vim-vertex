@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?, take, drop
+from Rattle.vertex_opt.crate.given use find_markers_opt-given
+from Rattle.vertex_base.specs use marker_lines, sorted_prefix
+
+abbrev pub find_markers_opt {𝓁} : find_markers_opt-given {𝓁, _}
+find_markers_opt = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i ≤ now.n)
+      × (now.k ≤ now.i)
+      × (take now.k now.out.old ++ marker_lines (now.i + 1) (drop now.i now.tags.now) ≡ marker_lines 1 now.tags.now)
+      × sorted_prefix now.out.old now.k
+      × ((p : ℕ) → p < now.k → (v : ℕ) → get_elem? now.out.old p ≡ Some v → v ≤ now.i);
+  loop-i-measure = λ now. now.n - now.i;
+}

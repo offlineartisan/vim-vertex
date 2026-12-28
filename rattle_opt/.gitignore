@@ -1,0 +1,7 @@
+bazel-*
+.bazelrc.local
+build/
+MODULE.bazel.lock
+*.o
+*.su
+*.so

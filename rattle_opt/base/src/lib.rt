@@ -1,0 +1,116 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem?, take };
+ghost { from Rattle.vertex_base.specs use is_marker, marker_lines, tag_lines, sorted_prefix };
+
+/// Collects 1-based line numbers where `tags[i] == target` into caller-supplied slice `out`.
+pub fn collect_tag_base(tags: &[u32], target: u32, out: &mut [u32]) -> usize
+    requires { (length tags.now < 1000000) × (length tags.now ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ length tags.now)
+        × (take result out.new ≡ tag_lines target 1 tags.now)
+        × sorted_prefix out.new result
+    }
+{
+    let n = tags.len();
+    let mut i: usize = 0;
+    let mut k: usize = 0;
+    while i < n {
+        if tags[i] == target {
+            out[k] = (i + 1) as u32;
+            k += 1;
+        }
+        i += 1;
+    }
+    k
+}
+
+/// Numeric two-pointer merge of two ascending u32 slices without any magic sentinel (fixes
+/// upstream `vertex#util#combine_ordered_lists` lexicographic string comparison and `99999` limit).
+pub fn merge_ordered_base(first: &[u32], second: &[u32], out: &mut [u32]) -> usize
+    requires {
+        (length first.now + length second.now ≤ length out.old)
+        × sorted_prefix first.now (length first.now)
+        × sorted_prefix second.now (length second.now)
+    }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≡ length first.now + length second.now)
+        × sorted_prefix out.new result
+    }
+{
+    let len1 = first.len();
+    let len2 = second.len();
+    let mut i1: usize = 0;
+    let mut i2: usize = 0;
+    let mut k: usize = 0;
+
+    while i1 < len1 && i2 < len2 {
+        if first[i1] < second[i2] {
+            out[k] = first[i1];
+            i1 += 1;
+        } else {
+            out[k] = second[i2];
+            i2 += 1;
+        }
+        k += 1;
+    }
+
+    while i1 < len1 {
+        out[k] = first[i1];
+        i1 += 1;
+        k += 1;
+    }
+
+    while i2 < len2 {
+        out[k] = second[i2];
+        i2 += 1;
+        k += 1;
+    }
+
+    k
+}
+
+/// Two-pass marker finder mirroring upstream `vertex#find_markers` (left scan + right scan + numeric merge).
+pub fn find_markers_base(
+    tags: &[u32],
+    scratch_l: &mut [u32],
+    scratch_r: &mut [u32],
+    out: &mut [u32],
+) -> usize
+    requires {
+        (length tags.now < 1000000)
+        × (length tags.now ≤ length scratch_l.old)
+        × (length tags.now ≤ length scratch_r.old)
+        × (length tags.now ≤ length out.old)
+    }
+    ensures {
+        (length scratch_l.new ≡ length scratch_l.old)
+        × (length scratch_r.new ≡ length scratch_r.old)
+        × (length out.new ≡ length out.old)
+        × (result ≤ length tags.now)
+        × sorted_prefix out.new result
+    }
+{
+    let n1 = collect_tag_base(tags, 1, scratch_l);
+    let n2 = collect_tag_base(tags, 2, scratch_r);
+    merge_ordered_base(&scratch_l[..n1], &scratch_r[..n2], out)
+}
+
+#[test]
+fn test_merge_and_find_base() {
+    let a: [u32; 2] = [2, 20];
+    let b: [u32; 2] = [10, 100005];
+    let mut out: [u32; 4] = [0; 4];
+    let n = merge_ordered_base(&a, &b, &mut out);
+    assert!(n == 4 && out[0] <= out[1] && out[1] <= out[2] && out[2] <= out[3]);
+
+    let tags: [u32; 12] = [0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0];
+    let mut sl: [u32; 12] = [0; 12];
+    let mut sr: [u32; 12] = [0; 12];
+    let mut mout: [u32; 12] = [0; 12];
+    let mn = find_markers_base(&tags, &mut sl, &mut sr, &mut mout);
+    assert!(mn <= 12);
+}

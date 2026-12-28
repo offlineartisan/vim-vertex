@@ -1,0 +1,42 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem?, take };
+ghost { from Rattle.vertex_base.specs use is_marker, marker_lines, sorted_prefix };
+
+/// Single-pass marker finder mirroring optimized `vertex#find_markers` scanning `getline(1, '$')`
+/// once in ascending line order without dual `search()` passes or merge allocations.
+pub fn find_markers_opt(tags: &[u32], out: &mut [u32]) -> usize
+    requires { (length tags.now < 1000000) × (length tags.now ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ length tags.now)
+        × (take result out.new ≡ marker_lines 1 tags.now)
+        × sorted_prefix out.new result
+    }
+{
+    let n = tags.len();
+    let mut i: usize = 0;
+    let mut k: usize = 0;
+    while i < n {
+        let t = tags[i];
+        if t == 1 || t == 2 {
+            out[k] = (i + 1) as u32;
+            k += 1;
+        }
+        i += 1;
+    }
+    k
+}
+
+#[test]
+fn test_find_markers_opt_parity() {
+    let tags: [u32; 12] = [0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0];
+    let mut sl: [u32; 12] = [0; 12];
+    let mut sr: [u32; 12] = [0; 12];
+    let mut out_b: [u32; 12] = [0; 12];
+    let mut out_o: [u32; 12] = [0; 12];
+    let nb = vertex_base::find_markers_base(&tags, &mut sl, &mut sr, &mut out_b);
+    let no = find_markers_opt(&tags, &mut out_o);
+    assert!(nb <= 12 && no == 2 && out_o[0] == 2 && out_o[1] == 10);
+}

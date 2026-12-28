@@ -1,0 +1,54 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?, take, drop
+from Rattle.vertex_base.crate.given use
+    collect_tag_base-given, merge_ordered_base-given
+from Rattle.vertex_base.specs use tag_lines, sorted_prefix
+
+abbrev pub collect_tag_base {𝓁} : collect_tag_base-given {𝓁, _}
+collect_tag_base = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i ≤ now.n)
+      × (now.k ≤ now.i)
+      × (take now.k now.out.old ++ tag_lines now.target (now.i + 1) (drop now.i now.tags.now) ≡ tag_lines now.target 1 now.tags.now)
+      × sorted_prefix now.out.old now.k
+      × ((p : ℕ) → p < now.k → (v : ℕ) → get_elem? now.out.old p ≡ Some v → v ≤ now.i);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub merge_ordered_base {𝓁} : merge_ordered_base-given {𝓁, _}
+merge_ordered_base = record {
+  loop-i1 = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i1 ≤ now.len1)
+      × (now.i2 ≤ now.len2)
+      × (now.k ≡ now.i1 + now.i2)
+      × sorted_prefix now.out.old now.k
+      × ((p : ℕ) → p < now.k → (v : ℕ) → get_elem? now.out.old p ≡ Some v →
+          ((now.i1 < now.len1 → (a : ℕ) → get_elem? now.first.now now.i1 ≡ Some a → v ≤ a)
+           × (now.i2 < now.len2 → (b : ℕ) → get_elem? now.second.now now.i2 ≡ Some b → v ≤ b)));
+  loop-i1-measure = λ now. (now.len1 - now.i1) + (now.len2 - now.i2);
+  loop-i1-2 = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i1 ≤ now.len1)
+      × (now.i1 < now.len1 → now.i2 ≡ now.len2)
+      × (now.k ≡ now.i1 + now.i2)
+      × sorted_prefix now.out.old now.k
+      × ((p : ℕ) → p < now.k → (v : ℕ) → get_elem? now.out.old p ≡ Some v →
+          ((now.i1 < now.len1 → (a : ℕ) → get_elem? now.first.now now.i1 ≡ Some a → v ≤ a)
+           × (now.i2 < now.len2 → (b : ℕ) → get_elem? now.second.now now.i2 ≡ Some b → v ≤ b)));
+  loop-i1-2-measure = λ now. now.len1 - now.i1;
+  loop-i2 = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i2 ≤ now.len2)
+      × (now.k ≡ now.i1 + now.i2)
+      × sorted_prefix now.out.old now.k
+      × ((p : ℕ) → p < now.k → (v : ℕ) → get_elem? now.out.old p ≡ Some v →
+          (now.i2 < now.len2 → (b : ℕ) → get_elem? now.second.now now.i2 ≡ Some b → v ≤ b));
+  loop-i2-measure = λ now. now.len2 - now.i2;
+}
